@@ -1,0 +1,1282 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Espacio de Estado - Dinámica de Sistemas</title>
+    
+    <script src="https://polyfill.io/v3/polyfill.min.js?features=es6"></script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        :root {
+            --bg-principal: #eef2f5; --bg-contenedor: #ffffff; --bg-panel: #f8f9fa;
+            --texto-principal: #333333; --texto-secundario: #003366; --borde: #dee2e6;
+            --boton-bg: #0055a4; --boton-hover: #003366; --boton-limpiar: #6c757d; --boton-limpiar-hover: #5a6268;
+            --boton-imprimir: #28a745; --boton-matlab: #e67e22; --boton-matlab-hover: #d35400; --color-electrico: #8e44ad;
+        }
+
+        body.modo-oscuro {
+            --bg-principal: #121212; --bg-contenedor: #1e1e1e; --bg-panel: #2d2d2d;
+            --texto-principal: #e0e0e0; --texto-secundario: #66b2ff; --borde: #444444;
+        }
+
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: var(--bg-principal); color: var(--texto-principal); line-height: 1.6; padding: 20px; margin: 0; transition: background-color 0.3s, color 0.3s; }
+        .contenedor { max-width: 1200px; margin: auto; background: var(--bg-contenedor); padding: 30px; border-radius: 10px; box-shadow: 0px 8px 16px rgba(0,0,0,0.2); }
+        
+        .cabecera-institucional { display: flex; align-items: center; justify-content: center; gap: 20px; margin-bottom: 20px; border-bottom: 2px solid var(--boton-bg); padding-bottom: 15px; text-align: center; }
+        .cabecera-institucional img { max-height: 80px; width: auto; }
+        .titulos-institucionales h2 { margin: 0; color: var(--texto-secundario); font-size: 1.4em; border: none; padding: 0; }
+        .titulos-institucionales h3 { margin: 0; color: var(--texto-principal); font-size: 1.1em; border: none; padding: 0; opacity: 0.8; }
+
+        h1 { color: var(--texto-secundario); margin: 0; font-size: 2.2em; border: none; }
+        h2 { color: var(--texto-secundario); margin-top: 30px; border-bottom: 2px solid var(--boton-bg); padding-bottom: 5px; }
+        
+        .cabecera-controles { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 15px; }
+        .cabecera-controles > div { display: flex; flex-direction: column; }
+        .materia-cabecera { font-size: 1.1em; font-weight: bold; color: var(--boton-bg); margin-bottom: 5px; }
+        .subtitulo-cabecera { font-size: 1.2em; color: var(--texto-principal); margin-top: 5px; font-weight: 500; }
+        
+        .selector-principal { display: flex; justify-content: center; gap: 10px; margin-bottom: 20px; background: var(--bg-panel); padding: 10px; border-radius: 8px; border: 1px solid var(--borde); }
+        .selector-principal label { font-size: 18px; font-weight: bold; cursor: pointer; padding: 5px 15px; border-radius: 5px; transition: background 0.3s; }
+        .selector-principal input[type="radio"] { margin-right: 8px; transform: scale(1.2); }
+        
+        .panel-datos { background: var(--bg-panel); border: 1px solid var(--borde); border-radius: 8px; padding: 20px; margin-bottom: 20px; display: flex; gap: 20px; flex-wrap: wrap; justify-content: center; align-items: center;}
+        
+        .input-grupo { display: flex; flex-direction: column; font-weight: bold; }
+        .input-con-prefijo { display: flex; align-items: center; border: 1px solid var(--borde); border-radius: 5px; background: var(--bg-contenedor); overflow: hidden; margin-top: 5px; }
+        .input-con-prefijo input[type="number"] { border: none; outline: none; margin: 0; padding: 10px; font-size: 16px; width: 90px; background: transparent; color: var(--texto-principal); flex-grow: 1; }
+        .input-con-prefijo select { border: none; border-left: 1px solid var(--borde); border-radius: 0; margin: 0; padding: 10px 5px; background: var(--bg-panel); cursor: pointer; width: auto; font-weight: bold; color: var(--texto-principal); }
+        .unidad-estatica { padding: 10px; background: var(--bg-panel); border-left: 1px solid var(--borde); color: var(--texto-principal); font-weight: bold; }
+
+        select.stand-alone { padding: 10px; border: 1px solid var(--borde); border-radius: 5px; font-size: 16px; background: var(--bg-contenedor); color: var(--texto-principal); margin-top: 5px; width: 280px;}
+        
+        .selector-tipo, .panel-controles-analitico { display: flex; gap: 15px; font-size: 16px; font-weight: bold; margin-bottom: 10px; justify-content: center; padding: 10px; background: var(--bg-panel); border-radius: 5px; }
+        .panel-controles-analitico { display: none; align-items: center; margin-bottom: 0;}
+
+        .botones-principales { display: flex; justify-content: center; margin-top: 20px; }
+        .botones-exportar { display: none; justify-content: center; gap: 10px; margin-top: 20px; margin-bottom: 10px; }
+        .contenedor-limpiar { display: none; justify-content: center; margin-top: 30px; border-top: 1px solid var(--borde); padding-top: 20px; }
+        
+        button { color: white; border: none; padding: 12px 30px; font-size: 16px; border-radius: 5px; cursor: pointer; transition: transform 0.2s; font-weight: bold; }
+        button:hover { transform: translateY(-2px); }
+        .btn-generar { background-color: var(--boton-bg); font-size: 18px; padding: 15px 40px; }
+        .btn-limpiar { background-color: var(--boton-limpiar); }
+        .btn-limpiar:hover { background-color: var(--boton-limpiar-hover); }
+        .btn-imprimir { background-color: var(--boton-imprimir); }
+        .btn-matlab { background-color: var(--boton-matlab); }
+        
+        .switch-modo { background: var(--bg-panel); border: 1px solid var(--borde); border-radius: 50px; font-size: 20px; width: auto; flex: none; color: var(--texto-principal); padding: 10px 15px;}
+
+        .procedimiento { background: var(--bg-panel); border-left: 5px solid var(--boton-bg); padding: 30px; margin-top: 20px; display: none; text-align: justify; }
+        .procedimiento p { font-size: 16px; line-height: 1.8; }
+        .alerta { color: #ff4d4d; font-weight: bold; display: none; text-align: center; margin-top: 10px; padding: 10px; background: #ffe6e6; border-radius: 5px; border: 1px solid #ff4d4d;}
+        
+        .info-preset { font-size: 14px; color: var(--texto-principal); background: #d1ecf1; border-left: 4px solid #17a2b8; padding: 15px; margin-top: 10px; border-radius: 4px; display: none; max-width: 800px; text-align: justify; line-height: 1.6;}
+        body.modo-oscuro .info-preset { background: #11333d; border-color: #17a2b8; color: #e0e0e0; }
+
+        .dashboard-visual { display: none; margin-top: 20px; }
+        .graficas-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 20px; }
+        .grafica-caja { position: relative; background: var(--bg-panel); border: 1px solid var(--borde); padding: 15px; border-radius: 8px; text-align: center; }
+        .grafica-caja.full-width { grid-column: 1 / -1; }
+        
+        .chart-container { position: relative; width: 100%; height: 350px; margin: auto; }
+        .chart-container-small { position: relative; width: 100%; height: 300px; margin: auto; }
+
+        .animacion-caja { background: var(--bg-panel); border: 1px solid var(--borde); padding: 15px; border-radius: 8px; text-align: center; margin-top: 20px; overflow: hidden; position: relative;}
+        canvas { max-width: 100%; }
+
+        .alerta-inestable {
+            position: absolute; top: 10px; left: 50%; transform: translateX(-50%); background: rgba(220,53,69,0.95); 
+            color: white; padding: 5px 15px; border-radius: 5px; font-weight: bold; z-index: 10; display: none; font-size: 14px; box-shadow: 0 4px 6px rgba(0,0,0,0.3); white-space: nowrap;
+        }
+        .alerta-marginal { background: rgba(255, 193, 7, 0.95); color: black; }
+
+        .hud-estado {
+            position: absolute; top: 15px; left: 15px; background: rgba(0, 0, 0, 0.85); color: #00ff00;
+            padding: 10px 15px; border-radius: 5px; font-family: 'Courier New', Courier, monospace; font-weight: bold; text-align: left; font-size: 14px; z-index: 5;
+        }
+
+        @media (max-width: 768px) { .graficas-grid { grid-template-columns: 1fr; } .grafica-caja.full-width { grid-column: 1; } }
+        @media print {
+            body { background: white; color: black; }
+            .cabecera-controles button, .selector-principal, .selector-tipo, .panel-controles-analitico, .panel-datos, .botones-principales, .botones-exportar, .contenedor-limpiar, p:first-of-type { display: none !important; }
+            .contenedor { box-shadow: none; max-width: 100%; border: none; padding: 0; }
+            .procedimiento, .grafica-caja, .animacion-caja { background: white; border-color: #ccc; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="contenedor">
+    <div class="cabecera-institucional">
+        <img src="logo.png" alt="Logo Institucional" class="logo" onerror="this.style.display='none'">
+        <div class="titulos-institucionales">
+            <h2>TECNOLÓGICO NACIONAL DE MÉXICO</h2>
+            <h3>Instituto Tecnológico de San Luis Potosí</h3>
+        </div>
+    </div>
+
+    <div class="cabecera-controles">
+        <div>
+            <span class="materia-cabecera">Materia: Control II</span>
+            <h1 id="titulo-app">Espacio de Estado</h1>
+            <span class="subtitulo-cabecera">Profesor Oscar Adrián Garay Molina</span>
+        </div>
+        <button class="switch-modo" onclick="alternarTema()">🌙</button>
+    </div>
+    
+    <div class="selector-principal">
+        <label style="color: var(--boton-bg);"><input type="radio" name="dominio_fisico" id="dom_mecanico" value="mecanico" checked onchange="cambiarDominio()"> ⚙️ Sistema Mecánico</label>
+        <label style="color: var(--color-electrico);"><input type="radio" name="dominio_fisico" id="dom_electrico" value="electrico" onchange="cambiarDominio()"> ⚡ Sistema Eléctrico (RLC)</label>
+    </div>
+
+    <div class="selector-tipo">
+        <label><input type="radio" name="tipo_analisis" id="rad_numerico" value="numerico" checked onchange="toggleInputs()"> Análisis Numérico</label>
+        <label><input type="radio" name="tipo_analisis" id="rad_analitico" value="analitico" onchange="toggleInputs()"> Análisis Analítico</label>
+    </div>
+
+    <div id="wrapper_mecanico">
+        <div style="display: flex; flex-direction: column; align-items: center; margin-bottom:10px;">
+            <div id="contenedor-presets-mecanico" class="input-grupo" style="background: var(--bg-panel); padding: 10px; border-radius: 5px; border: 1px solid var(--borde); flex-direction: row; align-items: center; gap: 10px;">
+                <label style="margin:0;">Casos de Estudio:</label>
+                <select id="preset_mecanico" class="stand-alone" style="margin:0; width: auto;" onchange="aplicarPresetMecanico()">
+                    <option value="custom" selected>Personalizado</option>
+                    <option value="oscilador">Oscilador Armónico (No Amortiguado)</option>
+                    <option value="subamortiguado">Sistema Subamortiguado</option>
+                    <option value="critico">Sistema Críticamente Amortiguado</option>
+                    <option value="sobreamortiguado">Sistema Sobreamortiguado</option>
+                </select>
+            </div>
+            <div id="info_preset_mec" class="info-preset"></div>
+            
+            <div class="panel-controles-analitico" id="panel-selector-teorico-mecanico" style="margin-top: 10px;">
+                <label>Sistema Teórico a Analizar:</label>
+                <select id="select_sistema_mecanico" class="stand-alone" onchange="limpiarResultados()">
+                    <option value="masa_resorte">Masa-Resorte</option>
+                    <option value="masa_amortiguador">Masa-Amortiguador</option>
+                    <option value="masa_resorte_amortiguador" selected>Masa-Resorte-Amortiguador</option>
+                </select>
+            </div>
+        </div>
+        <div class="panel-datos" id="panel-variables-mecanico">
+            <div class="input-grupo">
+                <label>Masa (m):</label>
+                <div class="input-con-prefijo">
+                    <input type="number" id="in_m" value="1" step="0.1" min="0.001" oninput="limpiarResultados()">
+                    <select id="pref_m" onchange="limpiarResultados()">
+                        <option value="1" selected>kg</option>
+                        <option value="1e-3">g</option>
+                    </select>
+                </div>
+            </div>
+            <div class="input-grupo">
+                <label>Fricción (b):</label>
+                <div class="input-con-prefijo">
+                    <input type="number" id="in_b" value="0.5" step="0.1" min="0" oninput="limpiarResultados()">
+                    <div class="unidad-estatica">Ns/m</div>
+                </div>
+            </div>
+            <div class="input-grupo">
+                <label>Rigidez (k):</label>
+                <div class="input-con-prefijo">
+                    <input type="number" id="in_k" value="2" step="0.1" min="0" oninput="limpiarResultados()">
+                    <div class="unidad-estatica">N/m</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="wrapper_electrico" style="display: none;">
+        <div style="display: flex; flex-direction: column; align-items: center; margin-bottom:10px;">
+            <div style="display: flex; gap: 20px; flex-wrap: wrap; justify-content: center;">
+                <div class="input-grupo" style="background: var(--bg-panel); padding: 10px; border-radius: 5px; border: 1px solid var(--borde); flex-direction: row; align-items: center; gap: 10px;">
+                    <label style="margin:0;">Topología:</label>
+                    <select id="select_topologia_rlc" class="stand-alone" style="margin:0; width: 180px;" onchange="limpiarResultados()">
+                        <option value="serie">En Serie (LVK)</option>
+                        <option value="paralelo">En Paralelo (LCK)</option>
+                    </select>
+                </div>
+                <div id="contenedor-presets-electrico" class="input-grupo" style="background: var(--bg-panel); padding: 10px; border-radius: 5px; border: 1px solid var(--borde); flex-direction: row; align-items: center; gap: 10px;">
+                    <label style="margin:0;">Casos de Estudio:</label>
+                    <select id="preset_electrico" class="stand-alone" style="margin:0; width: auto;" onchange="aplicarPresetElectrico()">
+                        <option value="custom" selected>Personalizado</option>
+                        <option value="lc_oscilador">Oscilador LC (Resonante)</option>
+                        <option value="rlc_sub">Filtro Subamortiguado</option>
+                        <option value="rlc_sobre">Descarga Lenta (Sobreamortiguado)</option>
+                    </select>
+                </div>
+            </div>
+            <div id="info_preset_elec" class="info-preset"></div>
+        </div>
+        <div class="panel-datos" id="panel-variables-electrico">
+            <div class="input-grupo">
+                <label>Resistencia (R):</label>
+                <div class="input-con-prefijo">
+                    <input type="number" id="in_R" value="10" step="0.5" min="0" oninput="limpiarResultados()">
+                    <select id="pref_R" onchange="limpiarResultados()">
+                        <option value="1e9">GΩ</option>
+                        <option value="1e6">MΩ</option>
+                        <option value="1e3">kΩ</option>
+                        <option value="1" selected>Ω</option>
+                        <option value="1e-3">mΩ</option>
+                    </select>
+                </div>
+            </div>
+            <div class="input-grupo">
+                <label>Inductancia (L):</label>
+                <div class="input-con-prefijo">
+                    <input type="number" id="in_L" value="2" step="0.1" min="0" oninput="limpiarResultados()">
+                    <select id="pref_L" onchange="limpiarResultados()">
+                        <option value="1" selected>H</option>
+                        <option value="1e-3">mH</option>
+                        <option value="1e-6">µH</option>
+                        <option value="1e-9">nH</option>
+                    </select>
+                </div>
+            </div>
+            <div class="input-grupo">
+                <label>Capacitancia (C):</label>
+                <div class="input-con-prefijo">
+                    <input type="number" id="in_C" value="0.1" step="0.01" min="0" oninput="limpiarResultados()">
+                    <select id="pref_C" onchange="limpiarResultados()">
+                        <option value="1" selected>F</option>
+                        <option value="1e-3">mF</option>
+                        <option value="1e-6">µF</option>
+                        <option value="1e-9">nF</option>
+                        <option value="1e-12">pF</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="botones-principales">
+        <button class="btn-generar" onclick="generarProcedimiento()">Generar Análisis</button>
+    </div>
+    <p id="mensaje-error" class="alerta">Error de validación.</p>
+
+    <div class="botones-exportar" id="botones-exportar">
+        <button class="btn-imprimir" onclick="window.print()">Exportar a PDF</button>
+        <button class="btn-matlab" onclick="exportarMATLAB()">Exportar a MATLAB</button>
+    </div>
+
+    <div id="zona-resultados" class="procedimiento"></div>
+
+    <div id="dashboard-visual" class="dashboard-visual">
+        <div class="animacion-caja" id="animacion-contenedor">
+            <h3 id="titulo-animacion" style="margin-top: 0; border: none; padding: 0;">Esquema Físico / Simulación</h3>
+            <div class="hud-estado" id="hud-estado">Inicializando...</div>
+            <canvas id="animCanvas" width="800" height="200"></canvas>
+            <button id="btn-reanimar" onclick="iniciarAnimacion()" style="margin-top: 10px; width: auto; background: var(--boton-bg);">Re-estimular Sistema</button>
+        </div>
+
+        <div class="graficas-grid">
+            <div class="grafica-caja full-width">
+                <div id="alerta-inestable" class="alerta-inestable">¡SISTEMA INESTABLE!</div>
+                <h3 id="titulo-grafica-tiempo" style="margin-top: 0; border: none; padding: 0; margin-bottom: 15px;">Respuesta Temporal de los Estados</h3>
+                <div class="chart-container">
+                    <canvas id="stepChart"></canvas>
+                </div>
+            </div>
+            <div class="grafica-caja">
+                <h3 style="margin-top: 0; border: none; padding: 0; margin-bottom: 15px;">Retrato de Fase</h3>
+                <div class="chart-container-small">
+                    <canvas id="phaseChart"></canvas>
+                </div>
+            </div>
+            <div class="grafica-caja">
+                <h3 style="margin-top: 0; border: none; padding: 0; margin-bottom: 15px;">Mapa de Polos y Ceros</h3>
+                <div class="chart-container-small">
+                    <canvas id="pzChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="contenedor-limpiar" id="contenedor-limpiar">
+        <button class="btn-limpiar" onclick="limpiarPagina()">Limpiar Todo</button>
+    </div>
+</div>
+
+<script>
+    let stepChartInstance = null;
+    let phaseChartInstance = null;
+    let pzChartInstance = null;
+    let animId = null;
+    
+    // Matriz de estructura dinámica. Dimension será 2 (por defecto) o 1 (reducido)
+    let matricesGlobales = {A: [[0,0],[0,0]], B: [[0],[0]], C:[[1,0],[0,1]], D:[[0],[0]], dimension: 2};
+    let paramsAnim = {m:1, b:0.5, k:2};
+    let simState = {x1:0, x2:0, lastTime:0};
+
+    // Lectura de inputs numéricos con prefijo 
+    function getVal(id, prefId) {
+        let val = parseFloat(document.getElementById(id).value);
+        if (isNaN(val)) return 0;
+        if (prefId && document.getElementById(prefId)) {
+            let pref = parseFloat(document.getElementById(prefId).value);
+            return val * pref;
+        }
+        return val;
+    }
+
+    // Formateador general para matrices (Notación Científica estricta)
+    function fmtNum(num) {
+        if (num === undefined || isNaN(num)) return "0";
+        if (num === Infinity) return "\\infty";
+        if (num === -Infinity) return "-\\infty";
+        if (Math.abs(num) >= 0.001 && Math.abs(num) <= 1000) return num.toFixed(4).replace(/\.?0+$/, '');
+        if (num === 0) return "0";
+        let str = num.toExponential(3);
+        let parts = str.split('e');
+        let coef = parseFloat(parts[0]);
+        let exp = parseInt(parts[1], 10);
+        if (exp === 0) return coef.toString();
+        return `${coef} \\times 10^{${exp}}`;
+    }
+
+    // Formateador limpio para los diagramas de Canvas
+    function fmtCanvas(num) {
+        if (num === undefined || isNaN(num) || num === 0) return "0";
+        if (num === Infinity) return "∞";
+        if (num === -Infinity) return "-∞";
+        if (Math.abs(num) >= 0.01 && Math.abs(num) <= 999) {
+            return Number.isInteger(num) ? num.toString() : num.toFixed(2).replace(/\.?0+$/, '');
+        }
+        let exp = num.toExponential(1);
+        return exp.replace('e+', 'e').replace('e-0', 'e-');
+    }
+
+    // --- MANEJO DE PRESETS Y CASOS DE ESTUDIO ---
+    function aplicarPresetMecanico() {
+        let val = document.getElementById('preset_mecanico').value;
+        let info = document.getElementById('info_preset_mec');
+        limpiarResultados();
+        
+        let in_m = document.getElementById('in_m'); let pref_m = document.getElementById('pref_m');
+        let in_b = document.getElementById('in_b'); let in_k = document.getElementById('in_k');
+        
+        if (val === 'custom') {
+            info.style.display = 'none';
+            in_m.disabled = false; in_b.disabled = false; in_k.disabled = false; pref_m.disabled = false;
+            return;
+        }
+        
+        in_m.disabled = true; in_b.disabled = true; in_k.disabled = true; pref_m.disabled = true;
+        info.style.display = 'block';
+
+        in_m.value = 1; pref_m.value = "1";
+        in_k.value = 10;
+
+        if (val === 'oscilador') {
+            in_b.value = 0;
+            info.innerHTML = "<strong>Oscilador Armónico (b = 0):</strong> Al anular el coeficiente de fricción, se elimina la disipación energética en el sistema. Las raíces características se ubican puramente sobre el eje imaginario, manifestando una respuesta de oscilación armónica sostenida (Estabilidad Marginal).";
+        } else if (val === 'subamortiguado') {
+            in_b.value = 1;
+            info.innerHTML = "<strong>Sistema Subamortiguado (0 < ζ < 1):</strong> La fricción interviene de manera moderada en la planta. Las raíces características son complejas conjugadas, generando una respuesta transitoria oscilatoria que decae de forma exponencial hacia el estado de equilibrio.";
+        } else if (val === 'critico') {
+            in_b.value = 6.32; 
+            info.innerHTML = "<strong>Críticamente Amortiguado (ζ = 1):</strong> Coeficiente de fricción evaluado para converger en polos reales idénticos (raíz múltiple). Representa el límite matemático donde el sistema alcanza su valor de estado estable en el menor tiempo posible sin exhibir sobreimpulso transitorio.";
+        } else if (val === 'sobreamortiguado') {
+            in_b.value = 20;
+            info.innerHTML = "<strong>Sistema Sobreamortiguado (ζ > 1):</strong> La disipación viscosa domina severamente la dinámica de la planta. Los polos resultan reales, negativos y distintos, forzando al sistema a converger asintóticamente a su estado estable de forma sumamente lenta, careciendo de oscilación.";
+        }
+    }
+
+    function aplicarPresetElectrico() {
+        let val = document.getElementById('preset_electrico').value;
+        let info = document.getElementById('info_preset_elec');
+        limpiarResultados();
+        
+        let in_R = document.getElementById('in_R'); let pref_R = document.getElementById('pref_R');
+        let in_L = document.getElementById('in_L'); let pref_L = document.getElementById('pref_L');
+        let in_C = document.getElementById('in_C'); let pref_C = document.getElementById('pref_C');
+        
+        if (val === 'custom') {
+            info.style.display = 'none';
+            in_R.disabled = false; in_L.disabled = false; in_C.disabled = false;
+            pref_R.disabled = false; pref_L.disabled = false; pref_C.disabled = false;
+            return;
+        }
+        
+        in_R.disabled = true; in_L.disabled = true; in_C.disabled = true;
+        pref_R.disabled = true; pref_L.disabled = true; pref_C.disabled = true;
+        info.style.display = 'block';
+
+        if (val === 'lc_oscilador') {
+            in_R.value = 0; pref_R.value = "1";
+            in_L.value = 10; pref_L.value = "1e-3"; 
+            in_C.value = 100; pref_C.value = "1e-6"; 
+            info.innerHTML = "<strong>Oscilador LC (R = 0):</strong> Circuito tanque resonante ideal. Al prescindir del elemento resistivo que disipa potencia activa, la energía eléctrica oscila ininterrumpidamente entre el campo magnético del inductor y el campo eléctrico del capacitor. Posee polos imaginarios puros.";
+        } else if (val === 'rlc_sub') {
+            in_R.value = 5; pref_R.value = "1"; 
+            in_L.value = 50; pref_L.value = "1e-3"; 
+            in_C.value = 10; pref_C.value = "1e-6"; 
+            info.innerHTML = "<strong>Filtro Subamortiguado:</strong> Parámetros correspondientes a la etapa de un filtro resonante de segundo orden. La baja magnitud de oposición resistiva autoriza una respuesta de estado transitorio con un claro sobreimpulso inicial previo al asentamiento.";
+        } else if (val === 'rlc_sobre') {
+            in_R.value = 1; pref_R.value = "1e3"; 
+            in_L.value = 1; pref_L.value = "1e-3"; 
+            in_C.value = 10; pref_C.value = "1e-6"; 
+            info.innerHTML = "<strong>Descarga Lenta (Sobreamortiguado):</strong> La extrema magnitud de resistencia disipa la energía de forma crítica. El decaimiento del estado transitorio está dominado de forma absoluta por el polo dominante (el más cercano al origen), resultando en una estabilización lenta sin resonancia (Rigidez Numérica).";
+        }
+    }
+
+    // --- MANEJO DE INTERFAZ ---
+    function alternarTema() {
+        document.body.classList.toggle('modo-oscuro');
+        document.querySelector('.switch-modo').innerHTML = document.body.classList.contains('modo-oscuro') ? "☀️" : "🌙";
+        if(stepChartInstance) generarGraficas(matricesGlobales.A, matricesGlobales.B, matricesGlobales.C, matricesGlobales.D, matricesGlobales.dimension); 
+        redibujarBloques();
+        if(document.getElementById('dom_electrico').checked) dibujarEsquemaCircuito(simState.x1);
+    }
+
+    function cambiarDominio() {
+        let esElectrico = document.getElementById('dom_electrico').checked;
+        document.getElementById('wrapper_mecanico').style.display = esElectrico ? 'none' : 'block';
+        document.getElementById('wrapper_electrico').style.display = esElectrico ? 'block' : 'none';
+        document.getElementById('titulo-app').innerText = esElectrico ? "Espacio de Estado (Eléctrico)" : "Espacio de Estado (Mecánico)";
+        document.documentElement.style.setProperty('--boton-bg', esElectrico ? 'var(--color-electrico)' : '#0055a4');
+        
+        document.getElementById('titulo-animacion').innerText = esElectrico ? "Esquema Topológico RLC" : "Animación en Tiempo Real";
+        document.getElementById('btn-reanimar').style.display = esElectrico ? 'none' : 'inline-block';
+        
+        toggleInputs();
+        limpiarResultados();
+    }
+
+    function toggleInputs() {
+        let esAnalitico = document.getElementById('rad_analitico').checked;
+        let esElectrico = document.getElementById('dom_electrico').checked;
+
+        document.getElementById('panel-variables-mecanico').style.display = esAnalitico ? "none" : "flex";
+        document.getElementById('panel-selector-teorico-mecanico').style.display = (esAnalitico && !esElectrico) ? 'flex' : 'none';
+        document.getElementById('panel-variables-electrico').style.display = esAnalitico ? "none" : "flex";
+        
+        // Bloquear Presets en Modo Analítico y ocultar información
+        document.getElementById('contenedor-presets-mecanico').style.display = (!esAnalitico && !esElectrico) ? 'flex' : 'none';
+        document.getElementById('contenedor-presets-electrico').style.display = (!esAnalitico && esElectrico) ? 'flex' : 'none';
+        
+        document.getElementById('info_preset_mec').style.display = "none";
+        document.getElementById('info_preset_elec').style.display = "none";
+        
+        if(!esAnalitico) {
+            if(!esElectrico) aplicarPresetMecanico();
+            else aplicarPresetElectrico();
+        }
+        limpiarResultados();
+    }
+
+    function limpiarResultados() {
+        document.getElementById('dashboard-visual').style.display = 'none'; 
+        document.getElementById('mensaje-error').style.display = 'none';
+        document.getElementById('zona-resultados').style.display = 'none';
+        document.getElementById('botones-exportar').style.display = 'none';
+        document.getElementById('contenedor-limpiar').style.display = 'none';
+        if(animId) cancelAnimationFrame(animId);
+    }
+
+    function limpiarPagina() {
+        document.getElementById('preset_mecanico').value = "custom";
+        document.getElementById('in_m').value = "1"; document.getElementById('pref_m').value = "1";
+        document.getElementById('in_b').value = "0.5"; document.getElementById('in_k').value = "2"; 
+        
+        document.getElementById('preset_electrico').value = "custom";
+        document.getElementById('in_R').value = "10"; document.getElementById('pref_R').value = "1";
+        document.getElementById('in_L').value = "2"; document.getElementById('pref_L').value = "1";
+        document.getElementById('in_C').value = "0.1"; document.getElementById('pref_C').value = "1";
+        
+        document.getElementById('rad_numerico').checked = true; 
+        document.getElementById('dom_mecanico').checked = true;
+        
+        aplicarPresetMecanico(); aplicarPresetElectrico();
+        cambiarDominio();
+    }
+
+    function validarInputs() {
+        let esElectrico = document.getElementById('dom_electrico').checked;
+        let errorMsg = document.getElementById('mensaje-error');
+        
+        if (!esElectrico) {
+            let m = getVal('in_m', 'pref_m'); let b = getVal('in_b'); let k = getVal('in_k');
+            if (isNaN(m) || isNaN(b) || isNaN(k)) { errorMsg.innerText = "Error Analítico: Se requiere asignar valores a la totalidad de las celdas mecánicas."; return false; }
+            if (m <= 0) { errorMsg.innerText = "Error Físico: El parámetro inercial (Masa) exige una magnitud estrictamente positiva."; return false; }
+            if (b < 0 || k < 0) { errorMsg.innerText = "Error Físico: Los coeficientes de disipación y rigidez rechazan magnitudes negativas en plantas pasivas."; return false; }
+        } else {
+            let r = getVal('in_R', 'pref_R'); let l = getVal('in_L', 'pref_L'); let c = getVal('in_C', 'pref_C');
+            if (isNaN(r) || isNaN(l) || isNaN(c)) { errorMsg.innerText = "Error Analítico: Se requiere asignar valores a la totalidad de las celdas eléctricas."; return false; }
+            if (r < 0 || l < 0 || c < 0) { errorMsg.innerText = "Error Físico: Los componentes pasivos de circuito no admiten magnitudes inferiores a cero."; return false; }
+            if (l === 0 && c === 0) { errorMsg.innerText = "Error de Dimensión: Resulta imperativo asignar un valor funcional (>0) a la inductancia o capacitancia para sustentar el estado energético."; return false; }
+        }
+        return true;
+    }
+
+    // ==========================================
+    // CÁLCULO DINÁMICO DE MATRICES (Y REDUCCIÓN A 1D)
+    // ==========================================
+    function getSystemMatrices(esAnalitico, esElectrico) {
+        let A, B, C, D, dim;
+        
+        if (!esElectrico) {
+            let m=1, b=0.5, k=2;
+            if (!esAnalitico) {
+                m = getVal('in_m', 'pref_m'); b = getVal('in_b'); k = getVal('in_k');
+            } else {
+                let sist = document.getElementById('select_sistema_mecanico').value;
+                if (sist === 'masa_resorte') b = 0;
+                if (sist === 'masa_amortiguador') k = 0;
+            }
+            A = [[0, 1], [-k/m, -b/m]]; B = [[0], [1/m]];
+            C = [[1, 0], [0, 1]]; D = [[0], [0]]; // Siempre matriz identidad
+            dim = 2; paramsAnim = {m, b, k}; 
+        } else {
+            let R=10, L=2, Cap=0.1;
+            if (!esAnalitico) {
+                R = getVal('in_R', 'pref_R'); L = getVal('in_L', 'pref_L'); Cap = getVal('in_C', 'pref_C');
+            }
+            let topologia = document.getElementById('select_topologia_rlc').value;
+
+            // Prevención Analítica de Inestabilidad Matemática (División por 0)
+            if(L === 0 || Cap === 0) {
+                dim = 1;
+                if(topologia === 'serie') {
+                    if(L === 0) { A = [[-1/(R*Cap)]]; B = [[1/(R*Cap)]]; } 
+                    else { A = [[-R/L]]; B = [[1/L]]; } 
+                } else { 
+                    let invR = (R === 0) ? 0 : 1/R; 
+                    if(L === 0) { A = [[-invR/Cap]]; B = [[1/Cap]]; } 
+                    else { let Reff = (R === 0) ? Infinity : R; A = [[-Reff/L]]; B = [[Reff/L]]; } 
+                }
+                C = [[1]]; D = [[0]]; 
+            } else {
+                dim = 2;
+                if (topologia === 'serie') {
+                    A = [[0, 1/Cap], [-1/L, -R/L]]; B = [[0], [1/L]];
+                } else {
+                    let invR = (R === 0) ? 0 : 1/R; 
+                    A = [[-invR/Cap, -1/Cap], [1/L, 0]]; B = [[1/Cap], [0]];
+                }
+                C = [[1, 0], [0, 1]]; D = [[0], [0]]; 
+            }
+        }
+        return {A, B, C, D, dimension: dim};
+    }
+
+    function formateaMatrizLaTeX(M) {
+        if(M.length === 1 && M[0].length === 1) return `\\begin{bmatrix} ${M[0][0]} \\end{bmatrix}`;
+        if (M.length === 1) return `\\begin{bmatrix} ${M[0][0]} & ${M[0][1]} \\end{bmatrix}`;
+        if (M[0].length === 1) return `\\begin{bmatrix} ${M[0][0]} \\\\ ${M[1][0]} \\end{bmatrix}`; 
+        return `\\begin{bmatrix} ${M[0][0]} & ${M[0][1]} \\\\ ${M[1][0]} & ${M[1][1]} \\end{bmatrix}`;
+    }
+
+    // ==========================================
+    // EXPORTACIÓN A SCRIPT DE MATLAB
+    // ==========================================
+    function exportarMATLAB() {
+        let sys = matricesGlobales;
+        let esAnalitico = document.getElementById('rad_analitico').checked;
+        let esElectrico = document.getElementById('dom_electrico').checked;
+        
+        let codigoMATLAB = `% =========================================================\n`;
+        codigoMATLAB += `% Análisis de Espacio de Estados - Control Moderno\n`;
+        codigoMATLAB += `% Instituto Tecnológico de San Luis Potosí\n`;
+        codigoMATLAB += `% =========================================================\n\n`;
+        codigoMATLAB += `clear all; clc; close all;\n\n`;
+
+        if (esAnalitico) {
+            codigoMATLAB += `%% 1. Parametrización de la Planta Física\n`;
+            codigoMATLAB += `% INSTRUCCIONES: Modifique analíticamente las siguientes magnitudes escalares\n`;
+            codigoMATLAB += `% para evaluar su impacto en las raíces características (polos) del sistema.\n`;
+            if (!esElectrico) {
+                codigoMATLAB += `m = 1.0;   % Magnitud Inercial (Masa) [kg]\n`;
+                codigoMATLAB += `b = 0.5;   % Coeficiente de Disipación Viscosa (Fricción) [Ns/m]\n`;
+                codigoMATLAB += `k = 2.0;   % Constante de Restitución Elástica (Rigidez) [N/m]\n\n`;
+                codigoMATLAB += `%% 2. Construcción Analítica de la Matriz de Dinámica de Planta (A)\n`;
+                codigoMATLAB += `A = [0, 1; -k/m, -b/m];\n`;
+                codigoMATLAB += `B = [0; 1/m];\n`;
+            } else {
+                codigoMATLAB += `R = 10;    % Magnitud Resistiva [Ohms]\n`;
+                codigoMATLAB += `L = 2;     % Magnitud Inductiva [H]\n`;
+                codigoMATLAB += `C_val = 0.1; % Magnitud Capacitiva [F]\n\n`;
+                codigoMATLAB += `%% 2. Construcción Analítica de la Matriz de Dinámica de Planta (A)\n`;
+                let topologia = document.getElementById('select_topologia_rlc').value;
+                if(topologia === 'serie') {
+                    codigoMATLAB += `A = [0, 1/C_val; -1/L, -R/L];\n`;
+                    codigoMATLAB += `B = [0; 1/L];\n`;
+                } else {
+                    codigoMATLAB += `A = [-1/(R*C_val), -1/C_val; 1/L, 0];\n`;
+                    codigoMATLAB += `B = [1/C_val; 0];\n`;
+                }
+            }
+            codigoMATLAB += `C = [1, 0; 0, 1]; % Matriz Sensorial (Identidad) para la observación integral de estados\n`;
+            codigoMATLAB += `D = [0; 0];\n\n`;
+        } else {
+            codigoMATLAB += `%% 1. Estructura Cuantitativa del Espacio de Estados\n`;
+            let A_str = sys.dimension === 1 ? `[${sys.A[0][0]}]` : `[${sys.A[0][0]}, ${sys.A[0][1]}; ${sys.A[1][0]}, ${sys.A[1][1]}]`;
+            let B_str = sys.dimension === 1 ? `[${sys.B[0][0]}]` : `[${sys.B[0][0]}; ${sys.B[1][0]}]`;
+            let C_str = sys.dimension === 1 ? `[1]` : `[1, 0; 0, 1]`;
+            let D_str = sys.dimension === 1 ? `[0]` : `[0; 0]`;
+            
+            codigoMATLAB += `A = ${A_str};\n`;
+            codigoMATLAB += `B = ${B_str};\n`;
+            codigoMATLAB += `C = ${C_str};\n`;
+            codigoMATLAB += `D = ${D_str};\n\n`;
+        }
+
+        codigoMATLAB += `disp('--- Evaluación Matricial del Sistema ---');\nA, B, C, D\n\n`;
+        codigoMATLAB += `%% 3. Síntesis de Modelo LTI y Dominio Frecuencial\n`;
+        codigoMATLAB += `sys = ss(A, B, C, D);\n`;
+        codigoMATLAB += `disp('--- Matriz de Funciones de Transferencia Derivadas ---');\ntf(sys)\n\n`;
+        
+        codigoMATLAB += `%% 4. Gráficas de Análisis Transitorio e Invariante\n`;
+        codigoMATLAB += `figure('Name', 'Evaluación de Dinámica', 'NumberTitle', 'off', 'Position', [100, 100, 1000, 450]);\n\n`;
+        
+        codigoMATLAB += `% --- Perfil de la Respuesta Temporal ---\n`;
+        codigoMATLAB += `subplot(1, 2, 1);\n`;
+        codigoMATLAB += `[y, t] = step(sys);\n`;
+        
+        let l1 = esElectrico ? 'Voltaje del Capacitor (Vc) [V]' : 'Posición de la Masa (x_1) [m]';
+        let l2 = esElectrico ? 'Corriente del Inductor (iL) [A]' : 'Velocidad de la Masa (x_2) [m/s]';
+        
+        if(sys.dimension === 2) {
+            codigoMATLAB += `plot(t, y(:,1), 'LineWidth', 3, 'DisplayName', '${l1}');\nhold on;\n`;
+            codigoMATLAB += `plot(t, y(:,2), '--', 'LineWidth', 3, 'DisplayName', '${l2}');\n`;
+            codigoMATLAB += `legend('show', 'Location', 'best');\n`;
+        } else {
+            let l_single = esElectrico ? 'Estado Reducido (Magnitud)' : 'Estado Reducido (Magnitud)';
+            codigoMATLAB += `plot(t, y, 'LineWidth', 3, 'DisplayName', '${l_single}');\nlegend('show', 'Location', 'best');\n`;
+        }
+        
+        codigoMATLAB += `title('Respuesta Transitoria al Escalón Unitario', 'FontSize', 14, 'FontWeight', 'bold');\n`;
+        codigoMATLAB += `xlabel('Tiempo de Simulación [Segundos]', 'FontSize', 12, 'FontWeight', 'bold');\n`;
+        codigoMATLAB += `ylabel('Magnitud Escalar de Estado', 'FontSize', 12, 'FontWeight', 'bold');\n`;
+        codigoMATLAB += `grid on; set(gca, 'FontSize', 11, 'LineWidth', 1);\n\n`;
+
+        codigoMATLAB += `% --- Evaluación de la Constelación de Polos ---\n`;
+        codigoMATLAB += `subplot(1, 2, 2);\n`;
+        codigoMATLAB += `pzmap(sys);\n`;
+        codigoMATLAB += `title('Espectro de Raíces Características (Polos)', 'FontSize', 14, 'FontWeight', 'bold');\n`;
+        codigoMATLAB += `grid on; set(gca, 'FontSize', 11, 'LineWidth', 1);\n`;
+        codigoMATLAB += `hLines = findobj(gca, 'Type', 'line');\n`;
+        codigoMATLAB += `for i = 1:length(hLines)\n`;
+        codigoMATLAB += `    if strcmp(hLines(i).Marker, 'x')\n`;
+        codigoMATLAB += `        set(hLines(i), 'MarkerSize', 14, 'LineWidth', 3, 'Color', [0.8, 0, 0]);\n`;
+        codigoMATLAB += `    end\n`;
+        codigoMATLAB += `end\n`;
+
+        let blob = new Blob([codigoMATLAB], { type: 'text/plain' });
+        let link = document.createElement('a');
+        link.href = window.URL.createObjectURL(blob);
+        link.download = 'analisis_espacio_estado.m';
+        document.body.appendChild(link);
+        link.click(); document.body.removeChild(link);
+    }
+
+    // ==========================================
+    // ANÁLISIS DE PROCEDIMIENTOS TEÓRICOS
+    // ==========================================
+    function generarProcedimiento() {
+        let esAnalitico = document.getElementById('rad_analitico').checked;
+        let esElectrico = document.getElementById('dom_electrico').checked;
+        let errorMsg = document.getElementById('mensaje-error');
+
+        if (!esAnalitico && !validarInputs()) {
+            errorMsg.style.display = 'block';
+            limpiarResultados();
+            return;
+        }
+        errorMsg.style.display = 'none';
+
+        let sys = getSystemMatrices(esAnalitico, esElectrico);
+        matricesGlobales = sys;
+        let htmlProcedimiento = "";
+
+        if (!esElectrico) {
+            // MECÁNICA
+            if (esAnalitico) {
+                let sist = document.getElementById('select_sistema_mecanico').value;
+                if(sist === 'masa_resorte_amortiguador') {
+                    htmlProcedimiento = `
+                        <h2>Paso 1: Ecuación Diferencial General de Newton</h2>
+                        <p>La formulación analítica de la planta tiene sustento en la ecuación de equilibrio derivada de la Segunda Ley de Newton (\\( \\sum F = ma \\)). En el esquema mecánico traslacional de segundo orden, la magnitud inercial de la masa (\\( m\\ddot{y} \\)) debe ser contrarrestada por la fuerza de disipación viscosa directamente proporcional a la velocidad de la masa (\\( -b\\dot{y} \\)) y la magnitud de fuerza restauradora dictada por la Ley de Hooke (\\( -ky \\)).</p>
+                        \\[ m\\ddot{y}(t) = -b\\dot{y}(t) - ky(t) + u(t) \\]
+                        <p>Para satisfacer la convención constitutiva del modelo en Espacio de Estados, resulta mandatorio aislar la componente derivativa de mayor grado (la aceleración \\( \\ddot{y} \\)). Se divide la totalidad de los términos entre el coeficiente de inercia (\\( m \\)):</p>
+                        \\[ \\ddot{y}(t) = -\\frac{k}{m}y(t) - \\frac{b}{m}\\dot{y}(t) + \\frac{1}{m}u(t) \\]
+
+                        <h2>Paso 2: Declaración Formal del Vector de Estado (\\( x(t) \\))</h2>
+                        <p>El esquema de estados demanda la definición de las variables que representen el almacenamiento energético activo. La coordenada de posición (\\( y(t) \\)) asume la representación de la energía potencial elástica, mientras que la coordenada de velocidad (\\( \\dot{y}(t) \\)) retiene la energía cinética resultante.</p>
+                        \\[ x_1 = y(t) \\quad \\text{y} \\quad x_2 = \\dot{y}(t) \\]
+                        <p>Realizando la derivación temporal del vector \\( x(t) \\), se consolida el sistema de ecuaciones diferenciales de primer orden acopladas de la planta. Se establece la identidad \\( \\dot{x}_1 = x_2 \\), mientras que la derivada \\( \\dot{x}_2 \\) captura la evolución de la aceleración:</p>
+                        \\[ \\dot{x}_1 = x_2 \\]
+                        \\[ \\dot{x}_2 = -\\frac{k}{m} x_1 - \\frac{b}{m} x_2 + \\frac{1}{m} u(t) \\]
+
+                        <h2>Paso 3: Matriz de Dinámica de la Planta (\\(A\\)) y Matriz de Entrada (\\(B\\))</h2>
+                        <p>Procedemos a la extracción de los coeficientes de acoplamiento. La Matriz de Dinámica de la Planta (\\( A \\)) se ensambla incrustando los coeficientes asociados a los vectores de estado (\\( x_1, x_2 \\)). La fila inicial (1) describe rigurosamente la cinemática posicional, mientras la fila inferior (2) sintetiza la dinámica de la aceleración. De modo análogo, los coeficientes de la fuerza externa de entrada se consolidan en la Matriz de Entrada (\\( B \\)).</p>
+                        \\[ A = \\begin{bmatrix} 0 & 1 \\\\ -\\frac{k}{m} & -\\frac{b}{m} \\end{bmatrix}, \\quad B = \\begin{bmatrix} 0 \\\\ \\frac{1}{m} \\end{bmatrix} \\]
+                    `;
+                } else if(sist === 'masa_resorte') {
+                     htmlProcedimiento = `
+                        <h2>Paso 1: Ecuación Diferencial de Newton</h2>
+                        <p>Planteando el equilibrio cinemático para la configuración del oscilador armónico no amortiguado, la evaluación de la Segunda Ley de Newton modela una oposición inercial exclusiva frente a la magnitud restitutiva del resorte elástico:</p>
+                        \\[ m\\ddot{y}(t) = -ky(t) + u(t) \\implies \\ddot{y}(t) = -\\frac{k}{m}y(t) + \\frac{1}{m}u(t) \\]
+
+                        <h2>Paso 2: Declaración Formal del Vector de Estado</h2>
+                        <p>Elaborando el vector de estado (\\(x_1\\) = Posición, \\(x_2\\) = Velocidad), la evolución matemática del estado transitorio queda gobernada por la ausencia de fricción en la segunda derivada:</p>
+                        \\[ \\dot{x}_1 = x_2 \\]
+                        \\[ \\dot{x}_2 = -\\frac{k}{m} x_1 + \\frac{1}{m} u(t) \\]
+
+                        <h2>Paso 3: Matriz de Dinámica de la Planta (\\(A\\)) y Matriz de Entrada (\\(B\\))</h2>
+                        <p>Integrando los coeficientes a las matrices estructurales. Es analíticamente vinculante destacar que el elemento matricial cruzado \\(A_{22}\\) asume una magnitud nula; dicha propiedad valida la inexistencia de disipadores energéticos en la planta, lo cual certifica matemáticamente la perpetuidad oscilatoria del sistema (Condición de Estabilidad Marginal).</p>
+                        \\[ A = \\begin{bmatrix} 0 & 1 \\\\ -\\frac{k}{m} & 0 \\end{bmatrix}, \\quad B = \\begin{bmatrix} 0 \\\\ \\frac{1}{m} \\end{bmatrix} \\]
+                    `;
+                } else {
+                     htmlProcedimiento = `
+                        <h2>Paso 1: Ecuación Diferencial de Newton</h2>
+                        <p>Ante la remoción intencional de la componente elástica, el presente sistema es desprovisto de una condición de retorno analítico al estado base de reposo. La disipación continua por fricción viscosa asume la dominancia exclusiva del frenado inercial:</p>
+                        \\[ m\\ddot{y}(t) = -b\\dot{y}(t) + u(t) \\implies \\ddot{y}(t) = -\\frac{b}{m}\\dot{y}(t) + \\frac{1}{m}u(t) \\]
+
+                        <h2>Paso 2: Declaración Formal del Vector de Estado</h2>
+                        <p>Mediante el levantamiento analítico de estados cinemáticos (posición asignada a \\( x_1 \\) y velocidad asignada a \\( x_2 \\)), la resultante general de aceleración refleja la ruptura de la dependencia integral con respecto a la coordenada espacial (\\(x_1\\)):</p>
+                        \\[ \\dot{x}_1 = x_2 \\]
+                        \\[ \\dot{x}_2 = -\\frac{b}{m} x_2 + \\frac{1}{m} u(t) \\]
+
+                        <h2>Paso 3: Matriz de Dinámica de la Planta (\\(A\\)) y Matriz de Entrada (\\(B\\))</h2>
+                        <p>Alojamos las magnitudes vectoriales en sus correspondientes coordenadas matriciales. El valor nulo posicionado estrictamente en \\(A_{21}\\) comprueba en términos de álgebra lineal la erradicación fáctica de la retroalimentación posicional hacia la fuerza inercial resultante.</p>
+                        \\[ A = \\begin{bmatrix} 0 & 1 \\\\ 0 & -\\frac{b}{m} \\end{bmatrix}, \\quad B = \\begin{bmatrix} 0 \\\\ \\frac{1}{m} \\end{bmatrix} \\]
+                    `;
+                }
+            } else {
+                let m = getVal('in_m', 'pref_m'); let b = getVal('in_b'); let k = getVal('in_k');
+                htmlProcedimiento = `
+                    <h2>Paso 1: Integración Cuantitativa del Comportamiento Transitorio</h2>
+                    <p>Inyectando las determinaciones cuantitativas absolutas suministradas (m=${fmtNum(m)} kg, b=${fmtNum(b)} Ns/m, k=${fmtNum(k)} N/m) sobre las ecuaciones de Newton, computamos el perfil algebraico de las derivadas dependientes del vector de estado de la planta:</p>
+                    \\[ \\dot{x}_1 = x_2 \\]
+                    \\[ \\dot{x}_2 = ${fmtNum(-k/m)} x_1 ${(-b/m) < 0 ? '-' : '+'} ${fmtNum(Math.abs(-b/m))} x_2 + ${fmtNum(1/m)} u(t) \\]
+                    <h2>Paso 2: Síntesis Numérica de las Matrices de Planta</h2>
+                    <p>Evaluamos y posicionamos los escalares resultantes para conformar la Matriz de Dinámica (\\(A\\)) y el Vector de Actuación (\\(B\\)). La primera fila de la matriz \\(A\\) rige estructuralmente el avance de \\(x_1\\) y la segunda fila gobierna la magnitud de \\(x_2\\):</p>
+                    \\[ A = \\begin{bmatrix} 0 & 1 \\\\ ${fmtNum(-k/m)} & ${fmtNum(-b/m)} \\end{bmatrix}, \\quad B = \\begin{bmatrix} 0 \\\\ ${fmtNum(1/m)} \\end{bmatrix} \\]
+                `;
+            }
+
+            let C_latex = formateaMatrizLaTeX(sys.C); let D_latex = formateaMatrizLaTeX(sys.D);
+            htmlProcedimiento += `
+                <h2>Paso Final: Vector de Extracción (Matriz Sensorial \\(C\\))</h2>
+                <p>Configuramos nuestro sensor (La Matriz \\(C\\)) como una Matriz Identidad. Esta matriz tiene unos (1) en diagonal que actúan como "canales abiertos", habilitando el traslado de toda la información de los estados transitorios inalterados hacia la medición final consolidada (\\(y(t)\\)):</p>
+                \\[ y(t) = ${C_latex} x(t) + ${D_latex} u(t) \\]
+            `;
+
+        } else {
+            // ELÉCTRICOS
+            let topologia = document.getElementById('select_topologia_rlc').value;
+            let R = getVal('in_R', 'pref_R'); let L = getVal('in_L', 'pref_L'); let C_val = getVal('in_C', 'pref_C');
+            let A_latex = formateaMatrizLaTeX(sys.A.map(row => row.map(v => fmtNum(v)))); 
+            let B_latex = formateaMatrizLaTeX(sys.B.map(row => row.map(v => fmtNum(v))));
+
+            if (esAnalitico) {
+                if (sys.dimension === 2) {
+                    if (topologia === 'serie') {
+                        htmlProcedimiento = `
+                            <h2>Paso 1: Resolución Analítica del Lazo Continuo (LVK)</h2>
+                            <p>El modelado dictamina la utilización exhaustiva de la Ley de Voltajes de Kirchhoff (LVK) en torno a la malla eléctrica cerrada, imponiendo que la sumatoria diferencial de las caídas de tensión resulte idéntica al potencial inyectado en el sistema (\\( u(t) \\)).</p>
+                            \\[ v_R(t) + v_L(t) + v_C(t) = u(t) \\]
+                            <p>Procediendo con la sustitución analítica a través de las interacciones constitutivas electromagnéticas:</p>
+                            \\[ R \\cdot i_L(t) + L \\frac{di_L(t)}{dt} + v_C(t) = u(t) \\]
+
+                            <h2>Paso 2: Imposición de las Variables de Estado Físico (\\(x(t)\\))</h2>
+                            <p>El cumplimiento de la convención de modelado instruye acoplar las variables de estado estrictamente a los elementos reactivos. Por ende, vinculamos el voltaje del condensador (\\( x_1 = v_C \\)) como agente de almacenamiento de campo eléctrico, e imponemos la intensidad del inductor como (\\( x_2 = i_L \\)) para el almacenamiento de campo magnético.</p>
+                            <p>Acatando la condición de homogeneidad de corriente en un circuito serie puro (\\( i_C = C \\frac{dv_C}{dt} = i_L = x_2 \\)), la tasa derivativa inicial queda expresada:</p>
+                            \\[ \\dot{x}_1 = \\frac{1}{C} x_2 \\]
+                            <p>Aislando matemáticamente el gradiente del flujo inductivo (\\( \\frac{di_L}{dt} \\)) a partir de la sumatoria LVK original, definimos el marco dinámico complementario de la planta:</p>
+                            \\[ \\dot{x}_2 = -\\frac{1}{L} x_1 - \\frac{R}{L} x_2 + \\frac{1}{L} u(t) \\]
+
+                            <h2>Paso 3: Matriz de Dinámica Interna (\\(A\\)) y Matriz de Entrada (\\(B\\))</h2>
+                            <p>Se incrustan los coeficientes analíticos descompuestos en la estructura principal. La matriz de dinámica (\\(A\\)) incorpora de forma indexada los factores correspondientes a los términos de campo \\(x_1\\) y \\(x_2\\) para definir los polos. La vectorización transitoria de excitación exterior recae íntegramente en el vector de actuación (\\(B\\)).</p>
+                            \\[ A = \\begin{bmatrix} 0 & \\frac{1}{C} \\\\ -\\frac{1}{L} & -\\frac{R}{L} \\end{bmatrix}, \\quad B = \\begin{bmatrix} 0 \\\\ \\frac{1}{L} \\end{bmatrix} \\]
+                        `;
+                    } else {
+                        htmlProcedimiento = `
+                            <h2>Paso 1: Resolución Analítica del Nodo Equivalente (LCK)</h2>
+                            <p>Para la evaluación del circuito en topología paralela, la resolución de mallas es sustituida por el análisis mediante la Ley de Corrientes de Kirchhoff (LCK) ubicada en la frontera nodal común, balanceando el flujo de carga inyectado (\\( u(t) \\)) en contraposición con las exigencias del ramal disipativo y reactivo:</p>
+                            \\[ \\frac{1}{R} v_C(t) + i_L(t) + C \\frac{dv_C(t)}{dt} = u(t) \\]
+
+                            <h2>Paso 2: Imposición de las Variables de Estado Físico (\\(x(t)\\))</h2>
+                            <p>El acervo de energía en el circuito dicta la selección analítica del modelo; en consecuencia, asignamos las variables al nivel de tensión nodal interconectada (\\( x_1 = v_C \\)) y a la corriente circulante que fluye por la rama inductiva (\\( x_2 = i_L \\)). Aplicando factorización sobre la derivada de tensión:</p>
+                            \\[ \\dot{x}_1 = -\\frac{1}{RC} x_1 - \\frac{1}{C} x_2 + \\frac{1}{C} u(t) \\]
+                            <p>Considerando la correspondencia equipotencial irrefutable de componentes conectados en distribución paralela (\\( v_L = v_C \\)), se formaliza el aislamiento de la componente transitoria del flujo inductivo:</p>
+                            \\[ \\dot{x}_2 = \\frac{1}{L} x_1 \\]
+
+                            <h2>Paso 3: Matriz de Dinámica Interna (\\(A\\)) y Matriz de Entrada (\\(B\\))</h2>
+                            <p>Transferimos los factores de ponderación al bloque matricial para la consolidación del espacio de estado, caracterizando a la Matriz \\(A\\) como la estructura matricial que alojará y definirá las raíces características (polos) de la planta eléctrica.</p>
+                            \\[ A = \\begin{bmatrix} -\\frac{1}{RC} & -\\frac{1}{C} \\\\ \\frac{1}{L} & 0 \\end{bmatrix}, \\quad B = \\begin{bmatrix} \\frac{1}{C} \\\\ 0 \\end{bmatrix} \\]
+                        `;
+                    }
+                } else {
+                    htmlProcedimiento = `
+                        <h2>Paso 1: Intervención Dinámica y Reducción Dimensiva Analítica</h2>
+                        <p>La ausencia comprobada de un parámetro físico reactivo (Configurando la magnitud inductiva o capacitiva a Cero) erradica analíticamente un eje fundamental de acumulación y conservación energética en la red electromagnética.</p>
+                        <p>Esta contingencia fuerza una reducción directa en el grado del sistema, colapsando y degradando el modelo matricial bidimensional de 2do Orden hacia una sola ecuación unívoca de <strong>Primer Orden (escalar)</strong>. La matriz de dinámica de la planta (A) transiciona a un único valor para bloquear el colapso matemático originado por una potencial división sobre cero.</p>
+                        <h2>Paso 2: Estructura de Dinámica Escalada</h2>
+                        <p>El vector de estado suprime su segunda dimensión. Evaluamos e integramos el elemento remanente de energía al arreglo escalar, asegurando la solvencia temporal de la respuesta:</p>
+                        \\[ \\dot{x}_1 = A x_1(t) + B u(t) \\]
+                        \\[ A = ${A_latex}, \\quad B = ${B_latex} \\]
+                    `;
+                }
+            } else {
+                if (sys.dimension === 2) {
+                    htmlProcedimiento = `
+                        <h2>Paso 1: Resolución Cuantitativa de Mallas Topológicas</h2>
+                        <p>Ejecutando la incrustación paramétrica de las variables (R=${fmtNum(R)}Ω, L=${fmtNum(L)}H, C=${fmtNum(C_val)}F) mediante la base impuesta por Kirchhoff, elaboramos el perfil de comportamiento de las derivadas dependientes del vector de estado de la planta eléctrica:</p>
+                        \\[ \\dot{x}_1 = ${fmtNum(sys.A[0][0])} x_1 ${sys.A[0][1] < 0 ? '-' : '+'} ${fmtNum(Math.abs(sys.A[0][1]))} x_2 + ${fmtNum(sys.B[0][0])} u(t) \\]
+                        \\[ \\dot{x}_2 = ${fmtNum(sys.A[1][0])} x_1 ${sys.A[1][1] < 0 ? '-' : '+'} ${fmtNum(Math.abs(sys.A[1][1]))} x_2 + ${fmtNum(sys.B[1][0])} u(t) \\]
+                        <h2>Paso 2: Generación Numérica de la Plataforma Matricial</h2>
+                        <p>Se transfieren los resultados analíticos a la infraestructura de las matrices fundamentales. Se asegura la correlación estricta posicionando el comportamiento interactivo del estado \\( x_1 \\) en la primera fila de la matriz y el estado \\( x_2 \\) en el segmento inferior de la Matriz Dinámica (\\(A\\)).</p>
+                        \\[ A = \\begin{bmatrix} ${fmtNum(sys.A[0][0])} & ${fmtNum(sys.A[0][1])} \\\\ ${fmtNum(sys.A[1][0])} & ${fmtNum(sys.A[1][1])} \\end{bmatrix}, \\quad B = \\begin{bmatrix} ${fmtNum(sys.B[0][0])} \\\\ ${fmtNum(sys.B[1][0])} \\end{bmatrix} \\]
+                    `;
+                } else {
+                    htmlProcedimiento = `
+                        <h2>Paso 1: Reducción Numérica por Colapso Estructural</h2>
+                        <p>Al identificar un parámetro reactivo deficiente (L o C = 0), la matriz de estado asume un colapso algebraico formal hacia una planta de <strong>Orden 1</strong>. El elemento nulo es purgado numéricamente para preservar la integridad operacional del cómputo.</p>
+                        \\[ \\dot{x}_1 = ${fmtNum(sys.A[0][0])} x_1 + ${fmtNum(sys.B[0][0])} u(t) \\]
+                        <h2>Paso 2: Conformación Computacional Reducida</h2>
+                        \\[ A = ${A_latex}, \\quad B = ${B_latex} \\]
+                    `;
+                }
+            }
+
+            let C_latex = formateaMatrizLaTeX(sys.C); let D_latex = formateaMatrizLaTeX(sys.D);
+            htmlProcedimiento += `
+                <h2>Paso ${esAnalitico&&sys.dimension===2?4:3}: Vector de Extracción (Matriz Sensorial \\(C\\))</h2>
+                <p>Configuramos nuestro sensor (La Matriz \\(C\\)) como una Matriz Identidad. Esta matriz tiene unos (1) en diagonal que actúan como "canales abiertos", habilitando el traslado de toda la información de los estados transitorios inalterados hacia la medición final consolidada (\\(y(t)\\)):</p>
+                \\[ y(t) = ${C_latex} x(t) + ${D_latex} u(t) \\]
+            `;
+        }
+
+        htmlProcedimiento += `
+            <h2>Validación Analítica e Instrumentación (Diagrama de Bloques)</h2>
+            <p>La síntesis topológica plasmada corrobora visualmente la configuración paramétrica del modelado LTI. La implementación de la Matriz de Identidad exige explícitamente el trazado de proyecciones observacionales independientes en la región superior, dictaminando operativamente que las retroalimentaciones correspondientes a los espectros de disipación de la matriz \\( A \\) procedan inalteradamente a través de los canales de enrutamiento subordinados ubicados en la parte inferior del flujo.</p>
+            <div style="text-align: center; margin-top: 15px; overflow-x: auto;">
+                <div style="position: relative; width: 100%; height: 380px;">
+                    <canvas id="canvasBloques" width="850" height="380" style="background: var(--bg-contenedor); border-radius: 8px; border: 1px solid var(--borde); max-width: 100%; position: absolute; left: 50%; transform: translateX(-50%);"></canvas>
+                </div>
+            </div>
+        `;
+
+        let zonaRes = document.getElementById('zona-resultados');
+        zonaRes.innerHTML = htmlProcedimiento;
+        zonaRes.style.display = 'block';
+        
+        document.getElementById('botones-exportar').style.display = 'flex';
+        document.getElementById('contenedor-limpiar').style.display = 'flex';
+        
+        MathJax.typesetPromise().then(() => {
+            redibujarBloques();
+            document.getElementById('dashboard-visual').style.display = 'block';
+            if(!esAnalitico) {
+                generarGraficas(sys.A, sys.B, sys.C, sys.D, sys.dimension);
+                iniciarAnimacion();
+            } else {
+                document.querySelector('.graficas-grid').style.display = 'none';
+                iniciarAnimacion();
+            }
+            if(!esAnalitico) document.querySelector('.graficas-grid').style.display = 'grid';
+        });
+    }
+
+    // ==========================================
+    // DIAGRAMA DE BLOQUES (NOTACIÓN CIENTÍFICA CLARA)
+    // ==========================================
+    function redibujarBloques() {
+        let canvas = document.getElementById('canvasBloques');
+        if(!canvas) return; let ctx = canvas.getContext('2d'); ctx.clearRect(0, 0, canvas.width, canvas.height);
+        
+        let isDark = document.body.classList.contains('modo-oscuro');
+        let colorLinea = isDark ? '#e0e0e0' : '#333333'; let colorFondo = isDark ? '#2d2d2d' : '#ffffff'; let colorSensor = '#ff4d4d';
+        ctx.strokeStyle = colorLinea; ctx.fillStyle = colorLinea; ctx.lineWidth = 2; ctx.font = 'bold 13px "Segoe UI", sans-serif';
+
+        function arrow(x1, y1, x2, y2, color=colorLinea) { ctx.strokeStyle = color; ctx.fillStyle = color; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); let ang = Math.atan2(y2-y1, x2-x1); ctx.beginPath(); ctx.moveTo(x2, y2); ctx.lineTo(x2-10*Math.cos(ang-Math.PI/6), y2-10*Math.sin(ang-Math.PI/6)); ctx.lineTo(x2-10*Math.cos(ang+Math.PI/6), y2-10*Math.sin(ang+Math.PI/6)); ctx.fill(); ctx.strokeStyle = colorLinea; ctx.fillStyle = colorLinea; }
+        function block(x, y, w, h, txt, colorB=colorLinea) { ctx.strokeStyle = colorB; ctx.fillStyle = colorFondo; ctx.fillRect(x, y, w, h); ctx.strokeRect(x, y, w, h); ctx.fillStyle = colorB; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(txt, x+w/2, y+h/2); ctx.strokeStyle = colorLinea; ctx.fillStyle = colorLinea; }
+        function sumNode(x, y) { ctx.beginPath(); ctx.arc(x, y, 15, 0, 2*Math.PI); ctx.fillStyle = colorFondo; ctx.fill(); ctx.stroke(); ctx.beginPath(); ctx.moveTo(x-10, y); ctx.lineTo(x+10, y); ctx.stroke(); ctx.beginPath(); ctx.moveTo(x, y-10); ctx.lineTo(x, y+10); ctx.stroke(); ctx.fillStyle = colorLinea; }
+
+        let esElectrico = document.getElementById('dom_electrico').checked;
+        let esAnalitico = document.getElementById('rad_analitico').checked;
+        let dim = matricesGlobales.dimension;
+
+        let cy = 160, cy_in = 240, cy_out = 320, cy_sens = 80;
+
+        if(!esElectrico) {
+            let m_val = getVal('in_m', 'pref_m'); let b_val = getVal('in_b'); let k_val = getVal('in_k');
+            let m = esAnalitico ? "1/m" : fmtCanvas(1/m_val);
+            let b = esAnalitico ? "b/m" : fmtCanvas(b_val/m_val);
+            let k = esAnalitico ? "k/m" : fmtCanvas(k_val/m_val);
+            let sist = esAnalitico ? document.getElementById('select_sistema_mecanico').value : ((k_val === 0) ? "masa_amortiguador" : ((b_val === 0) ? "masa_resorte" : "masa_resorte_amortiguador"));
+
+            ctx.textAlign = 'left'; ctx.textBaseline = 'bottom'; ctx.fillText("u(t)", 20, cy-5);
+            arrow(50, cy, 100, cy); block(100, cy-25, 80, 50, m); arrow(180, cy, 235, cy); ctx.fillText("+", 215, cy-5);
+            sumNode(250, cy); arrow(265, cy, 320, cy); ctx.textAlign = 'center'; ctx.fillText("x''", 292, cy-5);
+            block(320, cy-25, 60, 50, "\u222B"); arrow(380, cy, 480, cy); ctx.fillText("x2 (Vel)", 430, cy-5);
+            block(480, cy-25, 60, 50, "\u222B"); arrow(540, cy, 640, cy); ctx.fillText("x1 (Pos)", 590, cy-5);
+            
+            if (sist === 'masa_amortiguador' || sist === 'masa_resorte_amortiguador') {
+                ctx.beginPath(); ctx.moveTo(430, cy); ctx.lineTo(430, cy_in); ctx.stroke(); arrow(430, cy_in, 400, cy_in);
+                block(320, cy_in-25, 80, 50, b); ctx.beginPath(); ctx.moveTo(320, cy_in); ctx.lineTo(250, cy_in); ctx.stroke(); 
+                arrow(250, cy_in, 250, cy+15); ctx.textAlign = 'right'; ctx.fillText("-", 235, cy+35);
+            }
+            if (sist === 'masa_resorte' || sist === 'masa_resorte_amortiguador') {
+                ctx.beginPath(); ctx.moveTo(590, cy); ctx.lineTo(590, cy_out); ctx.stroke(); arrow(590, cy_out, 400, cy_out);
+                block(320, cy_out-25, 80, 50, k); ctx.beginPath(); ctx.moveTo(320, cy_out); ctx.lineTo(230, cy_out); ctx.lineTo(230, cy+10); ctx.stroke(); 
+                arrow(230, cy+10, 235, cy+5); ctx.textAlign = 'right'; ctx.fillText("-", 215, cy+25);
+            }
+
+            ctx.beginPath(); ctx.strokeStyle = colorSensor; ctx.moveTo(610, cy); ctx.lineTo(610, cy_sens); ctx.stroke();
+            arrow(610, cy_sens, 750, cy_sens, colorSensor); ctx.textAlign = 'left'; ctx.fillText("y1(t) [Pos]", 760, cy_sens);
+            
+            ctx.beginPath(); ctx.strokeStyle = colorSensor; ctx.moveTo(460, cy); ctx.lineTo(460, cy_sens+35); ctx.stroke();
+            arrow(460, cy_sens+35, 750, cy_sens+35, colorSensor); ctx.fillText("y2(t) [Vel]", 760, cy_sens+35);
+
+        } else {
+            let topologia = document.getElementById('select_topologia_rlc').value;
+            let R_val = getVal('in_R', 'pref_R'); let L_val = getVal('in_L', 'pref_L'); let C_val = getVal('in_C', 'pref_C');
+            
+            ctx.textAlign = 'left'; ctx.textBaseline = 'bottom'; ctx.fillText("u(t)", 20, cy-5); arrow(50, cy, 100, cy); 
+            
+            if (dim === 1) { 
+                let isRC = L_val === 0;
+                let A_str = esAnalitico ? (isRC ? (topologia==='serie'?"1/RC":"1/RC") : (topologia==='serie'?"R/L":"R/L")) : fmtCanvas(Math.abs(matricesGlobales.A[0][0]));
+                let B_str = esAnalitico ? (isRC ? "1/C" : "1/L") : fmtCanvas(matricesGlobales.B[0][0]);
+                let x_str = isRC ? "vC (x1)" : "iL (x1)";
+                let dx_str = isRC ? "dvC/dt" : "diL/dt";
+
+                block(100, cy-25, 80, 50, B_str); arrow(180, cy, 235, cy); ctx.fillText("+", 215, cy-5);
+                sumNode(250, cy); arrow(265, cy, 320, cy); ctx.textAlign = 'center'; ctx.fillText(dx_str, 292, cy-5);
+                block(320, cy-25, 60, 50, "\u222B"); arrow(380, cy, 480, cy); ctx.fillText(x_str, 430, cy-5);
+                
+                if(R_val > 0) { 
+                    ctx.beginPath(); ctx.moveTo(430, cy); ctx.lineTo(430, cy_in); ctx.stroke(); arrow(430, cy_in, 400, cy_in);
+                    block(320, cy_in-25, 80, 50, A_str); ctx.beginPath(); ctx.moveTo(320, cy_in); ctx.lineTo(250, cy_in); ctx.stroke(); arrow(250, cy_in, 250, cy+15); ctx.textAlign = 'right'; ctx.fillText("-", 235, cy+35);
+                }
+
+                ctx.beginPath(); ctx.strokeStyle = colorSensor; ctx.moveTo(450, cy); ctx.lineTo(450, cy_sens); ctx.stroke();
+                arrow(450, cy_sens, 550, cy_sens, colorSensor); ctx.textAlign = 'left'; ctx.fillText("y(t) ["+x_str+"]", 560, cy_sens);
+
+            } else { 
+                let R_L = esAnalitico ? "R/L" : fmtCanvas(R_val/L_val);
+                let invRC = esAnalitico ? "1/RC" : fmtCanvas(1/(R_val*C_val));
+                let invL = esAnalitico ? "1/L" : fmtCanvas(1/L_val);
+                let invC = esAnalitico ? "1/C" : fmtCanvas(1/C_val);
+
+                if(topologia === 'serie') {
+                    block(100, cy-25, 80, 50, invL); arrow(180, cy, 235, cy); ctx.fillText("+", 215, cy-5);
+                    sumNode(250, cy); arrow(265, cy, 320, cy); ctx.textAlign = 'center'; ctx.fillText("diL/dt", 292, cy-5);
+                    block(320, cy-25, 60, 50, "\u222B"); arrow(380, cy, 480, cy); ctx.fillText("x2 (iL)", 430, cy-5);
+                    block(480, cy-25, 80, 50, invC); arrow(560, cy, 590, cy); 
+                    block(590, cy-25, 60, 50, "\u222B"); arrow(650, cy, 710, cy); ctx.fillText("x1 (vC)", 680, cy-5);
+
+                    ctx.beginPath(); ctx.moveTo(430, cy); ctx.lineTo(430, cy_in); ctx.stroke(); arrow(430, cy_in, 400, cy_in);
+                    block(320, cy_in-25, 80, 50, R_L); ctx.beginPath(); ctx.moveTo(320, cy_in); ctx.lineTo(250, cy_in); ctx.stroke(); arrow(250, cy_in, 250, cy+15); ctx.textAlign = 'right'; ctx.fillText("-", 235, cy+35);
+                    
+                    ctx.beginPath(); ctx.moveTo(680, cy); ctx.lineTo(680, cy_out); ctx.stroke(); arrow(680, cy_out, 400, cy_out);
+                    block(320, cy_out-25, 80, 50, invL); ctx.beginPath(); ctx.moveTo(320, cy_out); ctx.lineTo(230, cy_out); ctx.lineTo(230, cy+10); ctx.stroke(); arrow(230, cy+10, 235, cy+5); ctx.textAlign = 'right'; ctx.fillText("-", 215, cy+25);
+
+                    ctx.beginPath(); ctx.strokeStyle = colorSensor; ctx.moveTo(690, cy); ctx.lineTo(690, cy_sens); ctx.stroke();
+                    arrow(690, cy_sens, 740, cy_sens, colorSensor); ctx.textAlign = 'left'; ctx.fillText("y1 [vC]", 750, cy_sens);
+                    ctx.beginPath(); ctx.strokeStyle = colorSensor; ctx.moveTo(450, cy); ctx.lineTo(450, cy_sens+30); ctx.stroke();
+                    arrow(450, cy_sens+30, 740, cy_sens+30, colorSensor); ctx.textAlign = 'left'; ctx.fillText("y2 [iL]", 750, cy_sens+30);
+
+                } else {
+                    block(100, cy-25, 80, 50, invC); arrow(180, cy, 235, cy); ctx.fillText("+", 215, cy-5);
+                    sumNode(250, cy); arrow(265, cy, 320, cy); ctx.textAlign = 'center'; ctx.fillText("dvC/dt", 292, cy-5);
+                    block(320, cy-25, 60, 50, "\u222B"); arrow(380, cy, 480, cy); ctx.fillText("x1 (vC)", 430, cy-5);
+                    block(480, cy-25, 80, 50, invL); arrow(560, cy, 590, cy); 
+                    block(590, cy-25, 60, 50, "\u222B"); arrow(650, cy, 710, cy); ctx.fillText("x2 (iL)", 680, cy-5);
+
+                    if(R_val > 0) {
+                        ctx.beginPath(); ctx.moveTo(430, cy); ctx.lineTo(430, cy_in); ctx.stroke(); arrow(430, cy_in, 400, cy_in);
+                        block(320, cy_in-25, 80, 50, invRC); ctx.beginPath(); ctx.moveTo(320, cy_in); ctx.lineTo(250, cy_in); ctx.stroke(); arrow(250, cy_in, 250, cy+15); ctx.textAlign = 'right'; ctx.fillText("-", 235, cy+35);
+                    }
+                    
+                    ctx.beginPath(); ctx.moveTo(680, cy); ctx.lineTo(680, cy_out); ctx.stroke(); arrow(680, cy_out, 400, cy_out);
+                    block(320, cy_out-25, 80, 50, invC); ctx.beginPath(); ctx.moveTo(320, cy_out); ctx.lineTo(230, cy_out); ctx.lineTo(230, cy+10); ctx.stroke(); arrow(230, cy+10, 235, cy+5); ctx.textAlign = 'right'; ctx.fillText("-", 215, cy+25);
+
+                    ctx.beginPath(); ctx.strokeStyle = colorSensor; ctx.moveTo(450, cy); ctx.lineTo(450, cy_sens); ctx.stroke();
+                    arrow(450, cy_sens, 740, cy_sens, colorSensor); ctx.textAlign = 'left'; ctx.fillText("y1 [vC]", 750, cy_sens);
+                    ctx.beginPath(); ctx.strokeStyle = colorSensor; ctx.moveTo(690, cy); ctx.lineTo(690, cy_sens+30); ctx.stroke();
+                    arrow(690, cy_sens+30, 740, cy_sens+30, colorSensor); ctx.textAlign = 'left'; ctx.fillText("y2 [iL]", 750, cy_sens+30);
+                }
+            }
+        }
+    }
+
+    // ==========================================
+    // MÉTODO DE RUNGE-KUTTA ADAPTATIVO (RK4)
+    // ==========================================
+    function calcularPolos(A, dim) {
+        if(dim === 1) return [{x: A[0][0], y: 0}];
+        let trace = A[0][0] + A[1][1]; let det = A[0][0]*A[1][1] - A[0][1]*A[1][0];
+        let disc = trace*trace - 4*det;
+        if(disc >= 0) return [{x: (trace + Math.sqrt(disc))/2, y: 0}, {x: (trace - Math.sqrt(disc))/2, y: 0}];
+        else return [{x: trace/2, y: Math.sqrt(-disc)/2}, {x: trace/2, y: -Math.sqrt(-disc)/2}];
+    }
+
+    function simularEspacioEstadoRK4(A, B, C, D, dim, t_end, dt) {
+        let pasos = Math.ceil(t_end / dt);
+        if (pasos > 500000) { pasos = 500000; dt = t_end / pasos; } 
+        
+        let t=[], y1=[], y2=[], ph_x=[], ph_y=[];
+        let x1=0, x2=0; let u = 1;
+        // Resolución impecable: ~1500 puntos renderizados
+        let recordInterval = Math.max(1, Math.ceil(pasos / 1500)); 
+
+        function derivative(curr_x1, curr_x2) {
+            if (dim === 2) return { dx1: A[0][0]*curr_x1 + A[0][1]*curr_x2 + B[0][0]*u, dx2: A[1][0]*curr_x1 + A[1][1]*curr_x2 + B[1][0]*u };
+            return { dx1: A[0][0]*curr_x1 + B[0][0]*u, dx2: 0 };
+        }
+
+        for(let i=0; i<=pasos; i++) {
+            let time = i*dt;
+            if (i % recordInterval === 0 || i === pasos) {
+                t.push(time.toFixed(4));
+                if(dim === 2) {
+                    y1.push(C[0][0]*x1 + C[0][1]*x2 + D[0][0]*u);
+                    y2.push(C[1][0]*x1 + C[1][1]*x2 + D[1][0]*u);
+                    ph_x.push(x1); ph_y.push(x2);
+                } else {
+                    y1.push(C[0][0]*x1 + D[0][0]*u);
+                    ph_x.push(x1); ph_y.push(derivative(x1, 0).dx1);
+                }
+            }
+
+            let k1 = derivative(x1, x2);
+            let k2 = derivative(x1 + 0.5*dt*k1.dx1, x2 + 0.5*dt*k1.dx2);
+            let k3 = derivative(x1 + 0.5*dt*k2.dx1, x2 + 0.5*dt*k2.dx2);
+            let k4 = derivative(x1 + dt*k3.dx1, x2 + dt*k3.dx2);
+
+            x1 += (dt/6) * (k1.dx1 + 2*k2.dx1 + 2*k3.dx1 + k4.dx1);
+            if(dim === 2) x2 += (dt/6) * (k1.dx2 + 2*k2.dx2 + 2*k3.dx2 + k4.dx2);
+            
+            if(Math.abs(x1) > 1e12 || Math.abs(x2) > 1e12 || isNaN(x1)) break;
+        }
+        return {t, y1, y2, ph_x, ph_y};
+    }
+
+    function generarGraficas(A, B, C, D, dim) {
+        let esElectrico = document.getElementById('dom_electrico').checked;
+        let colorL1 = document.body.classList.contains('modo-oscuro') ? '#66b2ff' : (esElectrico ? '#8e44ad' : '#0055a4');
+        let colorL2 = '#ff4d4d';
+        let colorEjes = document.body.classList.contains('modo-oscuro') ? '#888' : '#666'; 
+        let colorTexto = document.body.classList.contains('modo-oscuro') ? '#ccc' : '#666';
+
+        let polos = calcularPolos(A, dim);
+        let maxReal = -Infinity; let minReal = Infinity; let maxOmega = 0; let maxMag = 0;
+        
+        polos.forEach(p => { 
+            let sig = Math.abs(p.x); let omg = Math.abs(p.y); let mag = Math.sqrt(sig*sig + omg*omg);
+            if (p.x > maxReal) maxReal = p.x; 
+            if (sig > 0 && sig < minReal) minReal = sig; 
+            if (omg > maxOmega) maxOmega = omg; 
+            if (mag > maxMag) maxMag = mag;
+        });
+
+        let t_end = 10; let inestable = false; let marginal = false;
+        
+        // --- AUTO-ESCALADO ANALÍTICO DEL ESTADO TRANSITORIO ---
+        if (maxReal > 1e-4) {
+            inestable = true;
+            t_end = Math.max(0.001, 2 / maxReal); 
+        } else if (maxReal === -Infinity || (minReal === Infinity && maxOmega === 0)) {
+            t_end = 10; 
+        } else if (minReal === Infinity || minReal < 1e-5) {
+            if (maxOmega > 1e-5) { t_end = 5 * (2 * Math.PI / maxOmega); marginal = true; } 
+            else t_end = 15; 
+        } else {
+            // El asentamiento lo domina el polo real más cercano a cero (dominancia)
+            let dominancia = Math.abs(maxReal); 
+            if(minReal !== Infinity && minReal < dominancia) dominancia = minReal; 
+            
+            // Constante de tiempo Tau = 1/sigma. Asentamiento aprox 4.6 Tau
+            t_end = Math.abs(4.6 / dominancia); 
+            
+            if (maxOmega > 1e-5) { 
+                let period = 2 * Math.PI / maxOmega; 
+                // Si el factor de amortiguamiento (Zeta) es casi 1 (ej: sistema crítico), omitir alargar por periodos imaginarios parásitos
+                let zeta = dominancia / Math.sqrt(dominancia*dominancia + maxOmega*maxOmega);
+                if (zeta < 0.95 && t_end < 4 * period) t_end = 4 * period; 
+            }
+        }
+        if(t_end > 200) t_end = 200; if(t_end < 0.001) t_end = 0.001; 
+
+        // Delta-T Adaptativo para sistemas rígidos
+        let dt = 0.001;
+        if (maxMag > 0) dt = 0.05 / maxMag; // 50 muestras por rad/s
+        if (dt > t_end / 2000) dt = t_end / 2000; 
+
+        let alertaDiv = document.getElementById('alerta-inestable');
+        if (inestable) {
+            alertaDiv.innerText = "¡SISTEMA INESTABLE! (Polos en el semiplano derecho)";
+            alertaDiv.className = "alerta-inestable";
+            alertaDiv.style.display = 'block';
+        } else if (marginal) {
+            alertaDiv.innerText = "¡MARGINALMENTE ESTABLE! (Oscilación armónica persistente)";
+            alertaDiv.className = "alerta-inestable alerta-marginal";
+            alertaDiv.style.display = 'block';
+        } else {
+            alertaDiv.style.display = 'none';
+        }
+
+        let datos = simularEspacioEstadoRK4(A, B, C, D, dim, t_end, dt);
+        let datasets = [];
+        let scalesConf = { x: { grid: {color: colorEjes}, ticks: {color: colorTexto, maxTicksLimit: 10, maxRotation: 0}, title: {display: true, text: 'Tiempo (s)', color: colorTexto} } };
+
+        if (dim === 2) {
+            let l1 = esElectrico ? 'Voltaje Vc (V)' : 'Posición (m)';
+            let l2 = esElectrico ? 'Corriente iL (A)' : 'Velocidad (m/s)';
+            datasets.push({ label: l1, data: datos.y1, borderColor: colorL1, borderWidth: 3, pointRadius: 0, yAxisID: 'y' });
+            datasets.push({ label: l2, data: datos.y2, borderColor: colorL2, borderWidth: 3, pointRadius: 0, borderDash: [5, 5], yAxisID: 'y1' });
+            
+            // Ejes Duales Inteligentes (Evita colisión visual de magnitudes dispares)
+            scalesConf.y = { type: 'linear', display: true, position: 'left', grid: {color: colorEjes}, ticks: {color: colorTexto}, title: {display: true, text: l1, color: colorTexto} };
+            scalesConf.y1 = { type: 'linear', display: true, position: 'right', grid: {drawOnChartArea: false}, ticks: {color: colorTexto}, title: {display: true, text: l2, color: colorTexto} };
+        } else {
+            let isRC = getVal('in_L', 'pref_L') === 0;
+            let l1 = esElectrico ? (isRC ? 'Voltaje Vc (V)' : 'Corriente iL (A)') : 'Estado Reducido (x1)';
+            datasets.push({ label: l1, data: datos.y1, borderColor: colorL1, borderWidth: 3, pointRadius: 0 });
+            scalesConf.y = { grid: {color: colorEjes}, ticks: {color: colorTexto}, title: {display: true, text: 'Magnitud Transitoria', color: colorTexto} };
+        }
+
+        if (stepChartInstance) stepChartInstance.destroy();
+        stepChartInstance = new Chart(document.getElementById('stepChart'), {
+            type: 'line', data: { labels: datos.t, datasets: datasets },
+            options: { scales: scalesConf, plugins: { legend: { display: true, labels:{color: colorTexto} } }, animation: false, maintainAspectRatio: false }
+        });
+
+        if (phaseChartInstance) phaseChartInstance.destroy();
+        phaseChartInstance = new Chart(document.getElementById('phaseChart'), {
+            type: 'line',
+            data: { labels: datos.ph_x, datasets: [{ label: 'Trayectoria', data: datos.ph_y, borderColor: '#28a745', borderWidth: 3, pointRadius: 0 }] },
+            options: { scales: { x: { type: 'linear', grid: {color: colorEjes}, ticks: {color: colorTexto}, title:{display:true, text: dim===2?'Estado x1':'Estado x1', color: colorTexto} }, y: { grid: {color: colorEjes}, ticks: {color: colorTexto}, title:{display:true, text: dim===2?'Estado x2':'Derivada x1', color: colorTexto} } }, plugins: { legend: { display: false } }, animation: false, maintainAspectRatio: false }
+        });
+
+        if (pzChartInstance) pzChartInstance.destroy();
+        pzChartInstance = new Chart(document.getElementById('pzChart'), {
+            type: 'scatter',
+            data: { datasets: [{ label: 'Polos', data: polos, backgroundColor: '#ff0000', borderColor: '#cc0000', pointStyle: 'crossRot', radius: 16, borderWidth: 5 }] }, 
+            options: { scales: { x: { grid: {color: colorEjes}, ticks: {color: colorTexto}, title: {display: true, text: 'Eje Real (σ)', color: colorTexto}, border: {width: 2} }, y: { grid: {color: colorEjes}, ticks: {color: colorTexto}, title: {display: true, text: 'Eje Imaginario (jω)', color: colorTexto}, border: {width: 2} } }, plugins: { legend: { display: false } }, animation: false, maintainAspectRatio: false }
+        });
+    }
+
+    // ==========================================
+    // ESQUEMA FÍSICO RLC EN CANVAS
+    // ==========================================
+    function dibujarEsquemaCircuito(estadoActual) {
+        let canvas = document.getElementById('animCanvas'); let ctx = canvas.getContext('2d'); ctx.clearRect(0, 0, canvas.width, canvas.height);
+        let colorTrazo = document.body.classList.contains('modo-oscuro') ? 'white' : 'black';
+        ctx.strokeStyle = colorTrazo; ctx.lineWidth = 3; ctx.lineJoin = 'round';
+        
+        let topologia = document.getElementById('select_topologia_rlc').value;
+        let R = getVal('in_R', 'pref_R'); let L = getVal('in_L', 'pref_L'); let C = getVal('in_C', 'pref_C');
+        let cx = canvas.width/2; let cy = canvas.height/2;
+
+        function drawResistor(x, y, vertical) { ctx.beginPath(); ctx.moveTo(x, y); if(vertical) { for(let i=0; i<6; i++) { ctx.lineTo(x+(i%2===0?10:-10), y+10+i*10); } ctx.lineTo(x, y+70); } else { for(let i=0; i<6; i++) { ctx.lineTo(x+10+i*10, y+(i%2===0?10:-10)); } ctx.lineTo(x+70, y); } ctx.stroke(); }
+        function drawInductor(x, y, vertical) { ctx.beginPath(); if(vertical) { for(let i=0; i<4; i++) { ctx.arc(x, y+15+i*15, 7.5, -Math.PI/2, Math.PI/2, true); } } else { for(let i=0; i<4; i++) { ctx.arc(x+15+i*15, y, 7.5, Math.PI, 0, true); } } ctx.stroke(); }
+        function drawCapacitor(x, y, vertical) { ctx.beginPath(); if(vertical) { ctx.moveTo(x, y); ctx.lineTo(x, y+30); ctx.moveTo(x-15, y+30); ctx.lineTo(x+15, y+30); ctx.moveTo(x-15, y+40); ctx.lineTo(x+15, y+40); ctx.moveTo(x, y+40); ctx.lineTo(x, y+70); } else { ctx.moveTo(x, y); ctx.lineTo(x+30, y); ctx.moveTo(x+30, y-15); ctx.lineTo(x+30, y+15); ctx.moveTo(x+40, y-15); ctx.lineTo(x+40, y+15); ctx.moveTo(x+40, y); ctx.lineTo(x+70, y); } ctx.stroke(); }
+        function drawSourceCC(x, y) { ctx.beginPath(); ctx.arc(x, y, 20, 0, 2*Math.PI); ctx.stroke(); ctx.font = 'bold 24px sans-serif'; ctx.fillStyle = colorTrazo; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText("+", x, y-9); ctx.font = 'bold 34px sans-serif'; ctx.fillText("-", x, y+8); } 
+
+        let dashOffset = 0;
+        if(estadoActual !== undefined && !isNaN(estadoActual) && Math.abs(estadoActual) !== Infinity) {
+            dashOffset = -estadoActual * 50; 
+            ctx.setLineDash([10, 10]); ctx.lineDashOffset = dashOffset; ctx.strokeStyle = '#8e44ad';
+        }
+
+        if (topologia === 'serie') {
+            ctx.beginPath(); ctx.moveTo(cx-150, cy-50); ctx.lineTo(cx-150, cy-20); ctx.stroke();
+            ctx.setLineDash([]); ctx.strokeStyle = colorTrazo; drawSourceCC(cx-150, cy);
+            if(estadoActual !== undefined && !isNaN(estadoActual) && Math.abs(estadoActual) !== Infinity) { ctx.setLineDash([10, 10]); ctx.strokeStyle = '#8e44ad'; }
+            
+            ctx.beginPath(); ctx.moveTo(cx-150, cy+20); ctx.lineTo(cx-150, cy+50); ctx.lineTo(cx+150, cy+50); ctx.lineTo(cx+150, cy-50); ctx.lineTo(cx-150, cy-50); ctx.stroke();
+            
+            ctx.setLineDash([]); ctx.strokeStyle = colorTrazo;
+            if(R > 0) { ctx.clearRect(cx-35, cy-53, 70, 6); drawResistor(cx-35, cy-50, false); }
+            if(L > 0) { ctx.clearRect(cx+147, cy-30, 6, 60); drawInductor(cx+150, cy-30, true); }
+            if(C > 0) { ctx.clearRect(cx-35, cy+47, 70, 6); drawCapacitor(cx-35, cy+50, false); }
+        } else {
+            ctx.beginPath(); ctx.moveTo(cx-150, cy-50); ctx.lineTo(cx+150, cy-50); ctx.stroke(); 
+            ctx.beginPath(); ctx.moveTo(cx-150, cy+50); ctx.lineTo(cx+150, cy+50); ctx.stroke(); 
+            
+            ctx.beginPath(); ctx.moveTo(cx-150, cy-50); ctx.lineTo(cx-150, cy-20); ctx.stroke();
+            ctx.setLineDash([]); ctx.strokeStyle = colorTrazo; drawSourceCC(cx-150, cy);
+            if(estadoActual !== undefined && !isNaN(estadoActual) && Math.abs(estadoActual) !== Infinity) { ctx.setLineDash([10, 10]); ctx.strokeStyle = '#8e44ad'; }
+            ctx.beginPath(); ctx.moveTo(cx-150, cy+20); ctx.lineTo(cx-150, cy+50); ctx.stroke();
+
+            ctx.setLineDash([]); ctx.strokeStyle = colorTrazo;
+            if(R > 0) { ctx.beginPath(); ctx.moveTo(cx-50, cy-50); ctx.lineTo(cx-50, cy+50); ctx.stroke(); ctx.clearRect(cx-53, cy-35, 6, 70); drawResistor(cx-50, cy-35, true); }
+            if(L > 0) { ctx.beginPath(); ctx.moveTo(cx+50, cy-50); ctx.lineTo(cx+50, cy+50); ctx.stroke(); ctx.clearRect(cx+47, cy-30, 6, 60); drawInductor(cx+50, cy-30, true); }
+            if(C > 0) { ctx.beginPath(); ctx.moveTo(cx+150, cy-50); ctx.lineTo(cx+150, cy+50); ctx.stroke(); ctx.clearRect(cx+147, cy-35, 6, 70); drawCapacitor(cx+150, cy-35, true); }
+        }
+        ctx.setLineDash([]);
+    }
+
+    // ==========================================
+    // SIMULACIÓN DE ANIMACIÓN FÍSICA EN TIEMPO REAL
+    // ==========================================
+    function iniciarAnimacion() {
+        if(animId) cancelAnimationFrame(animId);
+        animStartTime = performance.now();
+        simState = {x1:0, x2:0, lastTime: animStartTime};
+        requestAnimationFrame(animarFisica);
+    }
+
+    function animarFisica() {
+        let now = performance.now(); let real_dt = (now - simState.lastTime) / 1000; simState.lastTime = now;
+        let A = matricesGlobales.A; let B = matricesGlobales.B; let dim = matricesGlobales.dimension;
+        let isElec = document.getElementById('dom_electrico').checked;
+
+        let trace = Math.abs(A[0][0]) + (dim===2 ? Math.abs(A[1][1]) : 0);
+        let safe_dt = 0.1 / (trace > 0 ? trace : 1);
+        let steps = Math.max(1, Math.ceil(real_dt / safe_dt));
+        if(steps > 50000) steps = 50000; 
+        let dt = real_dt / steps;
+        
+        for(let s=0; s<steps; s++) {
+            if(dim === 2) {
+                let dx1 = A[0][0]*simState.x1 + A[0][1]*simState.x2 + B[0][0]*1; 
+                let dx2 = A[1][0]*simState.x1 + A[1][1]*simState.x2 + B[1][0]*1;
+                simState.x1 += dx1*dt; simState.x2 += dx2*dt;
+            } else {
+                let dx1 = A[0][0]*simState.x1 + B[0][0]*1; simState.x1 += dx1*dt;
+            }
+        }
+
+        if(Math.abs(simState.x1) > 1e12 || isNaN(simState.x1)) simState.x1 = 1e12 * Math.sign(simState.x1||1);
+
+        let hud = document.getElementById('hud-estado');
+        if(dim === 2) hud.innerHTML = isElec ? `V-Estado [RealTime]<br>Voltaje Vc: ${fmtNum(simState.x1)} V<br>Corriente iL: ${fmtNum(simState.x2)} A` : `V-Estado [RealTime]<br>Posición (x1): ${fmtNum(simState.x1)} m<br>Velocidad (x2): ${fmtNum(simState.x2)} m/s`;
+        else hud.innerHTML = isElec ? `V-Estado Reducido<br>Estado x1: ${fmtNum(simState.x1)}` : `V-Estado [RealTime]<br>Posición (x1): ${fmtNum(simState.x1)} m`;
+
+        if (isElec) {
+            dibujarEsquemaCircuito(simState.x1);
+        } else {
+            let canvas = document.getElementById('animCanvas'); let ctx = canvas.getContext('2d'); ctx.clearRect(0, 0, canvas.width, canvas.height);
+            let colorTrazo = document.body.classList.contains('modo-oscuro') ? 'white' : 'black';
+            let cy = canvas.height / 2; let paredX = 50; let reposoX = 400; 
+            
+            let masaX = reposoX + (simState.x1 * 100);
+            if(masaX > 750) masaX = 750; if(masaX < 100) masaX = 100; 
+            
+            ctx.strokeStyle = colorTrazo; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(paredX, cy - 60); ctx.lineTo(paredX, cy + 60); ctx.stroke();
+
+            let {k, b} = paramsAnim; 
+            if (k > 0) { ctx.beginPath(); ctx.moveTo(paredX, cy - 20); let d = (masaX - paredX) / 10; for(let i=0; i<=10; i++) { ctx.lineTo(paredX + i*d, cy - 20 + (i%2===0 ? 10 : -10)); } ctx.stroke(); }
+            if (b > 0) { ctx.beginPath(); ctx.moveTo(paredX, cy + 30); ctx.lineTo(paredX + (masaX-paredX)*0.5, cy + 30); ctx.moveTo(paredX + (masaX-paredX)*0.5, cy + 15); ctx.lineTo(paredX + (masaX-paredX)*0.5, cy + 45); ctx.moveTo(masaX, cy + 30); ctx.lineTo(paredX + (masaX-paredX)*0.4, cy + 30); ctx.moveTo(paredX + (masaX-paredX)*0.4, cy + 20); ctx.lineTo(paredX + (masaX-paredX)*0.4, cy + 40); ctx.stroke(); }
+            ctx.fillStyle = '#0055a4'; ctx.fillRect(masaX, cy - 40, 60, 80); ctx.strokeRect(masaX, cy - 40, 60, 80);
+        }
+        
+        animId = requestAnimationFrame(animarFisica);
+    }
+    
+    toggleInputs();
+    aplicarPresetMecanico();
+    aplicarPresetElectrico();
+</script>
+
+</body>
+</html>
